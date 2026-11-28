@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0805">
+<title>MCLM · Trance a corda</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0b0805;color:#F4EEE2;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
+main{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:22px 18px calc(18px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto}
+.topo{display:flex;align-items:center;gap:10px;color:#E9B872;font-size:12px;letter-spacing:.3em;text-transform:uppercase}
+.topo img{height:22px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:27px;line-height:1.2;margin:0}
+p{margin:0;color:#BDB19E;font-size:15px;line-height:1.4}
+.ops{display:flex;flex-direction:column;gap:9px}
+.grupo{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#8d7f6a;margin:6px 0 -3px 4px}
+.op{width:100%;border:1px solid #5a4629;background:#17110a;color:#F4EEE2;font-family:Georgia,serif;font-size:22px;padding:16px 18px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;touch-action:none;transition:background .2s,border-color .2s,box-shadow .3s,transform .2s}
+.op small{font-family:-apple-system,Arial,sans-serif;font-size:12px;color:#8d7f6a;letter-spacing:.05em}
+.op.on{background:#E9B872;color:#191209;border-color:#E9B872;box-shadow:0 0 40px rgba(233,184,114,.7);transform:scale(.98)}
+.op.on small{color:#3b2a12}
+.ok{min-height:40px;text-align:center;color:#E9B872;font-size:16px}
+.anon{text-align:center;font-size:13px;color:#7c705f}
+</style>
+</head>
+<body>
+<main>
+  <div class="topo"><img src="logo.png" alt="">MCLM Play · Episódio 3</div>
+  <h1>Na sua opinião, o que você precisa melhorar?</h1>
+  <p>Escolhe uma e <b style="color:#F4EEE2">segura o dedo em cima</b>. Não solta até o pregador falar.</p>
+  <div class="ops" id="ops"></div>
+  <div class="ok" id="ok"></div>
+  <p class="anon">Totalmente anônimo. Ninguém sabe o que você escolheu, nem o pregador.</p>
+</main>
+<script src="config.js"></script>
+<script>
+// Sem nome, sem login. O número aleatório só evita contar o mesmo celular duas vezes.
+let id; try{ id=localStorage.getItem('trance-id'); if(!id){ id=Math.random().toString(36).slice(2,12); localStorage.setItem('trance-id',id); } }catch(e){ id=Math.random().toString(36).slice(2,12); }
+const ops=document.getElementById('ops'), ok=document.getElementById('ok');
+const grupos=[['Corda 1',[0,1,2]],['Corda 2',[3]],['Corda 3',[4]]];
+let html='';
+grupos.forEach(([g,ix])=>{ html+='<div class="grupo">'+g+'</div>'; ix.forEach(i=>{ const o=TRANCE.opcoes[i]; html+='<div class="op" data-k="'+o.k+'">'+o.nome+'<small>segura</small></div>'; }); });
+ops.innerHTML=html;
+let atual=null, tick=null;
+function liga(el,e){
+  if(e) e.preventDefault();
+  if(atual===el) return; if(atual) solta(true);
+  atual=el; el.classList.add('on'); el.querySelector('small').textContent='segurando';
+  if(navigator.vibrate) navigator.vibrate(20);
+  const k=el.dataset.k; trMandar({t:'h',id,o:k,on:1});
+  tick=setInterval(()=>trMandar({t:'h',id,o:k,on:1}),3000);
+  ok.textContent='Não solta. Olha o telão. ✦';
+}
+function solta(troca){
+  if(!atual) return; clearInterval(tick);
+  atual.classList.remove('on'); atual.querySelector('small').textContent='segura'; atual=null;
+  if(!troca){ trMandar({t:'h',id,on:0}); ok.textContent='Soltou. Segura de novo.'; }
+}
+ops.querySelectorAll('.op').forEach(el=>{
+  el.addEventListener('pointerdown',e=>liga(el,e));
+  el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+});
+addEventListener('pointerup',()=>solta()); addEventListener('pointercancel',()=>solta());
+addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) solta(); });
+</script>
+</body>
+</html>

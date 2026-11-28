@@ -261,6 +261,8 @@ addEventListener('keydown',e=>{
   else if(k>='1'&&k<='5'){ const o=CFG.opcoes[+k-1]; manual[o.k]++; pulso(o.corda); }
   else if(k==='r'||k==='R'){ segurando.clear(); for(const x in manual) manual[x]=0; sim=false; irFase(0); }
 });
+// sem teclado (celular/tablet): toque duplo na tela = Enter
+let ultToque=0; addEventListener('pointerup',e=>{ const t=performance.now(); if(t-ultToque<380){ irFase(fase===0?1:0); ultToque=0; } else ultToque=t; });
 let tm; addEventListener('mousemove',()=>{ document.body.classList.add('mouse'); clearTimeout(tm); tm=setTimeout(()=>document.body.classList.remove('mouse'),2200); });
 window.trance={S,Alvo,irFase,segurando};
 </script>

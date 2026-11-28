@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trance a corda · MCLM</title>
+<style>
+:root{--ambar:#E9B872;--ambar2:#F7DDB0;--papel:#F4EEE2;--apagado:#A79C8B;--serif:"Sitka Banner","Sitka Display",Georgia,"Times New Roman",serif;--seca:"Bahnschrift","Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--papel);font-family:var(--seca);cursor:none}
+body.mouse{cursor:default}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none}
+.ui{position:fixed;transition:opacity 1s ease,filter 1s ease}
+.fora{opacity:0;filter:blur(10px);pointer-events:none}
+
+/* coluna da esquerda: QR */
+#esq{left:5vw;top:50%;transform:translateY(-50%);width:34vw;display:flex;flex-direction:column;gap:2.4vh}
+.lab{font-size:2.6vh;letter-spacing:.34em;text-transform:uppercase;color:var(--ambar)}
+.tit{font-family:var(--serif);font-size:6.4vh;line-height:1.1}
+.sub{font-size:2.9vh;line-height:1.35;color:#D9CFBE;font-weight:300}
+.qrcard{align-self:flex-start;width:max-content;background:#F7F1E5;padding:1.5vh;border-radius:1.2vh;line-height:0;box-shadow:0 0 7vh rgba(233,184,114,.32)}
+.qrcard canvas{width:30vh;height:30vh;image-rendering:pixelated;display:block}
+.contador{display:flex;align-items:baseline;gap:1.2vw;font-variant-numeric:tabular-nums lining-nums}
+.contador b{font-family:var(--serif);font-weight:400;font-size:10vh;line-height:1;color:var(--ambar2)}
+.contador span{font-size:3vh;color:#D9CFBE}
+.barra{height:.8vh;background:rgba(233,184,114,.18);border-radius:1vh;overflow:hidden;width:28vw}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c98a3a,var(--ambar2));box-shadow:0 0 2vh var(--ambar);transition:width .3s}
+.url{font-size:1.9vh;color:var(--apagado);margin-top:1vh;font-family:Consolas,monospace;word-break:break-all;max-width:32vw}
+.semqr{font-size:2.6vh;color:#FF9A7A;max-width:30vw;line-height:1.35}
+
+/* rótulos debaixo das cordas */
+#rot{left:0;right:0;bottom:3.6vh;height:16vh}
+#rot div{position:absolute;bottom:0;transform:translateX(-50%);text-align:center;width:17vw}
+#rot small{display:block;font-size:2.2vh;letter-spacing:.32em;color:var(--ambar);margin-bottom:.8vh}
+#rot strong{display:block;font-family:var(--serif);font-weight:400;font-size:3.6vh;line-height:1.08}
+#rot em{display:block;font-style:normal;font-family:var(--serif);font-size:4.6vh;color:var(--ambar2);margin-top:.8vh;font-variant-numeric:tabular-nums lining-nums;transition:transform .3s,text-shadow .3s}
+#rot em.pulso{transform:scale(1.25);text-shadow:0 0 3vh var(--ambar)}
+#rot .det{display:block;font-size:2vh;color:var(--apagado);margin-top:.4vh;letter-spacing:.04em}
+
+/* final */
+#fim1{left:0;right:0;top:9vh;text-align:center}
+#fim1 .lab{font-size:2.8vh}
+#fim1 h1{margin:1.6vh 0 0;font-family:var(--serif);font-weight:400;font-size:10.5vh;letter-spacing:.06em;color:var(--ambar2);text-shadow:0 0 6vh rgba(233,184,114,.5);line-height:1}
+#fim2{left:0;right:0;bottom:6vh;display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+#fim2 img{height:9vh;filter:drop-shadow(0 0 2.4vh rgba(233,184,114,.55))}
+#fim2 span{font-size:2.4vh;letter-spacing:.5em;color:var(--ambar);padding-left:.5em}
+#fim2 p{margin:0;font-family:var(--serif);font-size:3vh;color:#D9CFBE}
+
+#logo{position:fixed;top:4vh;left:5vw;height:5.5vh;opacity:.7}
+#logo.fora{opacity:0}
+#st{position:fixed;right:1.2vw;bottom:1.2vh;font-size:12px;color:#fff;opacity:0;transition:opacity .3s;font-family:Consolas,monospace}
+body.mouse #st{opacity:.75}
+#ajuda{position:fixed;left:1.2vw;bottom:1.2vh;font-size:12px;color:#fff;opacity:0;transition:opacity .3s;font-family:Consolas,monospace;line-height:1.5}
+body.mouse #ajuda{opacity:.6}
+#erro{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:10vw;text-align:center;font-size:4vh}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<img id="logo" class="ui" src="logo.png" alt="">
+
+<div id="esq" class="ui">
+  <div class="lab" id="eLab">Pega o celular</div>
+  <div class="tit" id="eTit">O que você precisa melhorar?</div>
+  <div id="qrv"></div>
+  <div class="sub" id="eSub">Aponta a câmera, escolhe e <b>segura o dedo</b>. Totalmente anônimo.</div>
+  <div id="eCont"></div>
+</div>
+
+<div id="rot" class="ui">
+  <div data-c="0"><small>CORDA 1</small><strong>Oração, Jejum<br>e Palavra</strong><em>0</em><span class="det"></span></div>
+  <div data-c="1"><small>CORDA 2</small><strong>Perseverança</strong><em>0</em><span class="det"></span></div>
+  <div data-c="2"><small>CORDA 3</small><strong>Fé</strong><em>0</em><span class="det"></span></div>
+</div>
+
+<div id="fim1" class="ui fora"><div class="lab">Uma corda trançada com três fios não arrebenta facilmente</div><h1>BASE DA VIDA CRISTÃ</h1></div>
+<div id="fim2" class="ui fora"><img src="logo.png" alt=""><span>MCLM</span></div>
+
+<div id="st">conectando…</div>
+<div id="ajuda">Enter/→ trança a corda · ← volta · F tela cheia · S simula · 1-5 manual · R zera</div>
+<div id="erro"></div>
+
+<script src="config.js"></script>
+<script src="corda.js"></script>
+<script src="qr.js"></script>
+<script>
+const YEND=-2.2, TOPO=7, CFG=window.TRANCE;
+// enquadramento: cordas à direita, QR à esquerda (nada sobreposto)
+const VOTO={cam:[-3.5,.2,15],alvo:[-3.5,.2,0],fov:40,focus:15,aper:.12,roll:0,spread:3.5};
+const BASE=Object.assign({yEnd:YEND,front:TOPO+6,zip:1.5,taut:.6,open:0,openY:1.6,core:0,fray:[0,0,0],bright:[.75,.75,.75],glow:[0,0,0],tintAmt:[0,0,0],braidAmt:0,fones:1,shaft:.9,shaftC:[1,.72,.42],dust:[1,.75,.45],expo:1,bloom:.32,fade:1},VOTO);
+const FINAL={cam:[0,5.2,12.5],alvo:[0,5.2,0],fov:34,focus:12.5,aper:.12,roll:Math.PI/2,spread:2,front:-12,zip:2.6,taut:1,bright:[1,1,1],glow:[.7,.7,.7],tintAmt:[.15,.08,.08],shaft:1.25,bloom:.45,core:0};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const S=clone(BASE), Alvo=clone(BASE);
+let r;
+try{ r=Corda.criar(document.getElementById('gl')); }
+catch(e){ const x=document.getElementById('erro'); x.style.display='flex'; x.textContent='Esse navegador não abriu o 3D ('+e.message+'). Abra no Chrome ou no Edge.'; throw e; }
+
+// ---------- estado ao vivo ----------
+// cada celular segura UMA opção; enquanto segura, manda sinal a cada 3 s
+const segurando=new Map();  // id -> {o, t}
+let fase=0, finalT=0, sim=false, conectado=false, simT=performance.now();
+const manual={oracao:0,jejum:0,palavra:0,perseveranca:0,fe:0};
+const q=s=>document.querySelector(s);
+
+function contaSeg(){
+  const c={oracao:0,jejum:0,palavra:0,perseveranca:0,fe:0}, agora=Date.now();
+  segurando.forEach((v,id)=>{ if(agora-v.t<7500){ if(v.o in c) c[v.o]++; } else segurando.delete(id); });
+  for(const k in c) c[k]+=manual[k];
+  if(sim){ const t=(performance.now()-simT)/1000, alvo={oracao:2,jejum:1,palavra:2,perseveranca:3,fe:4}; for(const k in c) c[k]+=Math.min(alvo[k],Math.floor(t*alvo[k]/5)); }
+  return c;
+}
+
+// ---------- canal (ntfy.sh) ----------
+function conectar(){
+  let es;
+  try{ es=new EventSource('https://ntfy.sh/'+CFG.topico+'/sse'); }catch(e){ return; }
+  es.onopen=()=>{ conectado=true; };
+  es.onerror=()=>{ conectado=false; };
+  es.onmessage=ev=>{
+    let m; try{ m=JSON.parse(JSON.parse(ev.data).message); }catch(e){ return; }
+    if(!m||!m.id||m.t!=='h') return;
+    const op=CFG.opcoes.find(o=>o.k===m.o);
+    if(m.on&&op){ const ant=segurando.get(m.id); segurando.set(m.id,{o:m.o,t:Date.now()}); if(!ant||ant.o!==m.o) pulso(op.corda); }
+    else segurando.delete(m.id);
+  };
+}
+conectar();
+
+// ---------- QR ----------
+function urlDe(pag){
+  if(CFG.site) return CFG.site+pag;
+  const h=location.hostname;
+  if(location.protocol.startsWith('http')&&h!=='localhost'&&h!=='127.0.0.1') return location.href.replace(/[^/]*([?#].*)?$/,'')+pag;
+  return '';
+}
+function desenhaQR(alvo,url){
+  alvo.innerHTML='';
+  if(!url){ alvo.innerHTML='<div class="semqr">O celular não consegue abrir este endereço (localhost). Preencha <b>site</b> no config.js.</div>'; return; }
+  const m=gerarQR(url), n=m.length, qz=4, esc=6, cv=document.createElement('canvas'); cv.width=cv.height=(n+qz*2)*esc;
+  const x=cv.getContext('2d'); x.fillStyle='#F7F1E5'; x.fillRect(0,0,cv.width,cv.height); x.fillStyle='#141008';
+  m.forEach((l,y)=>l.forEach((c,xx)=>{ if(c) x.fillRect((xx+qz)*esc,(y+qz)*esc,esc,esc); }));
+  const card=document.createElement('div'); card.className='qrcard'; card.appendChild(cv); alvo.appendChild(card);
+  const u=document.createElement('div'); u.className='url'; u.textContent=url.replace(/^https?:\/\//,''); alvo.appendChild(u);
+}
+
+// ---------- fases: 0 = segura a opção · 1 = final ----------
+function irFase(f){
+  fase=Math.max(0,Math.min(1,f)); simT=performance.now();
+  const esq=q('#esq'), rot=q('#rot');
+  if(fase===0){
+    Object.assign(Alvo,clone(BASE));
+    desenhaQR(q('#qrv'),urlDe('voto.html'));
+    q('#eCont').innerHTML='<div class="contador"><b id="nSeg">0</b><span>segurando</span></div>';
+    esq.classList.remove('fora'); rot.classList.remove('fora'); q('#logo').classList.remove('fora');
+    q('#fim1').classList.add('fora'); q('#fim2').classList.add('fora');
+  }
+  if(fase===1){
+    finalT=performance.now()/1000;
+    // 1º as três se trançam de pé; depois a câmera gira e a corda fica deitada
+    Object.assign(Alvo,clone(BASE),{front:-12,zip:2.6,taut:1,spread:2,bright:[1,1,1],glow:[1.1,1.1,1.1],cam:[0,2.4,13],alvo:[0,2.4,0],focus:13});
+    esq.classList.add('fora'); rot.classList.add('fora'); q('#logo').classList.add('fora');
+    setTimeout(()=>{ if(fase===1) q('#fim1').classList.remove('fora'); },6200);
+    setTimeout(()=>{ if(fase===1) q('#fim2').classList.remove('fora'); },7400);
+  }
+}
+
+// ---------- rótulos acompanham as cordas ----------
+function posCordas(){
+  const asp=innerWidth/innerHeight, m=VOTO.cam[2]*Math.tan(VOTO.fov/2*Math.PI/180)*asp;
+  q('#rot').querySelectorAll('div').forEach(d=>{ const c=+d.dataset.c, X=(c-1)*VOTO.spread; d.style.left=((.5+(X-VOTO.alvo[0])/(2*m))*100)+'vw'; });
+}
+function telaX(c){ const asp=innerWidth/innerHeight, m=S.cam[2]*Math.tan(S.fov/2*Math.PI/180)*asp; return (.5+((c-1)*S.spread*(1-S.braidAmt)-S.alvo[0])/(2*m))*innerWidth; }
+
+// ---------- pontinhos brilhantes ----------
+const fx=q('#fx'), cx=fx.getContext('2d'); let pts=[];
+function tamFx(){ fx.width=innerWidth; fx.height=innerHeight; }
+function pulso(c){ const e=q('#rot div[data-c="'+c+'"] em'); if(e){ e.classList.add('pulso'); setTimeout(()=>e.classList.remove('pulso'),350); }
+  for(let i=0;i<26;i++) pts.push(novoPt(c,true)); }
+function novoPt(c,burst){
+  const lado=Math.random()<.5?-1:1;
+  return {c, x:lado*innerHeight*(.05+Math.random()*.09), y:innerHeight*(burst?.62+Math.random()*.12:.15+Math.random()*.6), vy:-(burst?40+Math.random()*90:12+Math.random()*30), vx:(Math.random()-.5)*(burst?40:10), r:1.4+Math.random()*2.8, vida:burst?1.6+Math.random()*1.4:3+Math.random()*3, t:0, fase:Math.random()*6};
+}
+function novoPtFinal(){ return {c:-1, x:Math.random()*innerWidth, y:innerHeight*(.3+Math.random()*.4), vx:25+Math.random()*60, vy:(Math.random()-.5)*14, r:.8+Math.random()*2.4, vida:9+Math.random()*6, t:0, fase:Math.random()*6}; }
+function desenhaFx(dt,cv){
+  cx.clearRect(0,0,fx.width,fx.height);
+  const max=Math.max(1,cv[0],cv[1],cv[2]);
+  if(fase===0){ for(let c=0;c<3;c++){ const taxa=cv[c]*1.6*(cv[c]===max?1.6:1); if(Math.random()<taxa*dt) pts.push(novoPt(c,false)); } }
+  else if(performance.now()/1000-finalT>4){ if(Math.random()<dt*14) pts.push(novoPtFinal()); }
+  cx.globalCompositeOperation='lighter';
+  pts=pts.filter(p=>{ p.t+=dt; if(p.t>p.vida) return false;
+    p.x+=p.vx*dt; p.y+=p.vy*dt;
+    const bx=p.c>=0&&fase===0?telaX(p.c):0;
+    const a=Math.sin(Math.PI*p.t/p.vida)*(.55+.45*Math.sin(p.t*4+p.fase));
+    const x=bx+p.x, y=p.y, g=cx.createRadialGradient(x,y,0,x,y,p.r*5);
+    g.addColorStop(0,'rgba(255,230,180,'+a+')'); g.addColorStop(.35,'rgba(233,170,90,'+(a*.45)+')'); g.addColorStop(1,'rgba(233,170,90,0)');
+    cx.fillStyle=g; cx.beginPath(); cx.arc(x,y,p.r*5,0,7); cx.fill();
+    cx.fillStyle='rgba(255,248,230,'+a+')'; cx.beginPath(); cx.arc(x,y,p.r*.7,0,7); cx.fill(); return true; });
+  cx.globalCompositeOperation='source-over';
+}
+
+// ---------- quadro a quadro ----------
+function atualiza(T,dt){
+  const v=contaSeg(), cv=[0,0,0];
+  CFG.opcoes.forEach(o=>cv[o.corda]+=v[o.k]);
+  const tot=cv[0]+cv[1]+cv[2], max=Math.max(1,...cv);
+  q('#rot').querySelectorAll('div').forEach(d=>{ const c=+d.dataset.c; d.querySelector('em').textContent=cv[c];
+    if(c===0) d.querySelector('.det').textContent='oração '+v.oracao+' · jejum '+v.jejum+' · palavra '+v.palavra; });
+  const ns=q('#nSeg'); if(ns) ns.textContent=tot;
+  if(fase===0){
+    // quem segura acende; a corda com mais gente segurando brilha mais
+    for(let c=0;c<3;c++){ const s=tot?cv[c]/max:0; Alvo.bright[c]=.62+.38*s; Alvo.glow[c]=tot?1.5*s:0; }
+    Alvo.taut=.45+.55*Math.min(1,tot/CFG.meta);
+  }
+  // cada pessoa segurando acende uma fibra na corda dela (índice i vai pra corda i%3)
+  const a=r.crowd;
+  for(let i=0;i<256;i++){ const c=i%3, k=Math.floor(i/3), j=i*4;
+    const aceso=fase===0?k<cv[c]:k<Math.max(2,Math.ceil(tot/3));
+    const br=fase===1?(aceso?.55:0):(aceso?1:0);
+    a[j]+=((br*255)-a[j])*Math.min(1,dt*4); a[j+1]+=((aceso?255:0)-a[j+1])*Math.min(1,dt*.8); a[j+2]=0; }
+  if(fase===1&&T-finalT>3.6){
+    Object.assign(Alvo,{roll:FINAL.roll,cam:FINAL.cam.slice(),alvo:FINAL.alvo.slice(),fov:FINAL.fov,focus:FINAL.focus,glow:FINAL.glow.slice(),tintAmt:FINAL.tintAmt.slice(),shaft:FINAL.shaft,bloom:FINAL.bloom});
+  }
+  desenhaFx(dt,cv);
+  q('#st').textContent=(conectado?'● conectado':'○ sem conexão')+' · '+tot+' segurando · '+(fase===0?'segura':'final')+(sim?' · SIMULAÇÃO':'');
+}
+const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
+const ESC=['fov','focus','aper','taut','open','openY','core','shaft','expo','bloom','fones','spread','zip','roll'];
+function suaviza(dt){
+  for(let i=0;i<3;i++){ S.cam[i]=damp(S.cam[i],Alvo.cam[i],1.05,dt); S.alvo[i]=damp(S.alvo[i],Alvo.alvo[i],1.25,dt);
+    S.fray[i]=damp(S.fray[i],Alvo.fray[i],1.4,dt); S.bright[i]=damp(S.bright[i],Alvo.bright[i],1.5,dt); S.glow[i]=damp(S.glow[i],Alvo.glow[i],1.6,dt);
+    S.tintAmt[i]=damp(S.tintAmt[i],Alvo.tintAmt[i],1.2,dt); S.shaftC[i]=damp(S.shaftC[i],Alvo.shaftC[i],1,dt); S.dust[i]=damp(S.dust[i],Alvo.dust[i],1,dt); }
+  ESC.forEach(k=>S[k]=damp(S[k],Alvo[k],k==='roll'?.9:1.3,dt));
+  // a trança desce de cima até a ponta em uns 3 s
+  S.front=Alvo.front<-10?Math.max(Alvo.front,S.front-dt*7.5):damp(S.front,Alvo.front,1.6,dt);
+  S.braidAmt=Math.max(0,Math.min(1,(TOPO+3-S.front)/(TOPO+6)));
+}
+
+// resolução se ajusta sozinha se o notebook engasgar
+let escala=1, fpsN=0, fpsT=0, lod=1;
+function tamanho(){ const d=Math.min(devicePixelRatio||1,1.5); r.ajustar(Math.min(1920,innerWidth*d*escala)|0,Math.min(1080,innerHeight*d*escala)|0); tamFx(); posCordas(); }
+addEventListener('resize',tamanho); tamanho();
+let ant=performance.now();
+function frame(now){
+  const T=now/1000, dt=Math.min(.1,(now-ant)/1000); ant=now;
+  atualiza(T,dt); suaviza(dt); r.desenhar(S,T);
+  fpsN++; if(now-fpsT>1500){ const fps=fpsN*1000/(now-fpsT); fpsN=0; fpsT=now;
+    if(document.visibilityState==='visible'&&fps>4&&fps<26&&(escala>.62||lod>.6)){ if(lod>.6){ lod-=.15; r.setLod(lod); } else { escala-=.12; tamanho(); } } }
+  requestAnimationFrame(frame);
+}
+irFase(0);
+requestAnimationFrame(frame);
+
+addEventListener('keydown',e=>{
+  const k=e.key;
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){ e.preventDefault(); irFase(fase+1); }
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){ e.preventDefault(); irFase(fase-1); }
+  else if(k==='f'||k==='F'||k==='F5'){ e.preventDefault(); document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); }
+  else if(k==='s'||k==='S'){ sim=!sim; simT=performance.now(); }
+  else if(k>='1'&&k<='5'){ const o=CFG.opcoes[+k-1]; manual[o.k]++; pulso(o.corda); }
+  else if(k==='r'||k==='R'){ segurando.clear(); for(const x in manual) manual[x]=0; sim=false; irFase(0); }
+});
+let tm; addEventListener('mousemove',()=>{ document.body.classList.add('mouse'); clearTimeout(tm); tm=setTimeout(()=>document.body.classList.remove('mouse'),2200); });
+window.trance={S,Alvo,irFase,segurando};
+</script>
+</body>
+</html>
